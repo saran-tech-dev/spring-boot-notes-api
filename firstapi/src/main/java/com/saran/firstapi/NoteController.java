@@ -1,5 +1,8 @@
 package com.saran.firstapi;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,33 +13,40 @@ import java.util.List;
 @RequestMapping("/notes")
 public class NoteController {
 
-    private final NoteRepository noteRepository;
+    private final NoteService noteService;
 
-    public NoteController(NoteRepository noteRepositor){
-        this.noteRepository = noteRepositor;
+    public NoteController(NoteService noteService){
+        this.noteService = noteService;
     }
     @GetMapping
     public List<Note> getAllNotes(){
-        return noteRepository.findAll();
+        return noteService.getAllNotes();
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Note> getNoteById(@PathVariable Long id){
-        return noteRepository.findById(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+        return noteService.getNoteById(id).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
     }
     @PostMapping
-    public ResponseEntity<Note> addNote(@RequestBody NoteRequest request){
-        Note saved = noteRepository.save(new Note(request.text()));
+    public ResponseEntity<Note> addNote(@Valid @RequestBody NoteRequest request){
+        Note saved = noteService.createNote(request.text());
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<Note> updateNote(@PathVariable Long id,@Valid @RequestBody NoteRequest request){
+        return noteService.updateNote(id,request.text()).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteNote(@PathVariable Long id) {
-        if (!noteRepository.existsById(id)) {
+        if (!noteService.deleteNote(id)) {
             return ResponseEntity.notFound().build();
         }
-        noteRepository.deleteById(id);
         return ResponseEntity.noContent().build();
     }
-    public record NoteRequest(String text){}
+    public record NoteRequest(
+            @NotBlank(message = "Note text cannot be blank")
+            @Size(max = 255, message = "Note text must be under 255 characters")
+            String text
+    ){}
 }
