@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FirstAPI Notes</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-soft: #273549;
+            --border: #334155;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-dark: #0284c7;
+            --ok: #22c55e;
+            --err: #f87171;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 24px 16px;
+        }
+
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.4rem;
+            letter-spacing: 0.2px;
+        }
+
+        .badge {
+            font-size: 0.85rem;
+            color: var(--muted);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 5px 10px;
+            border-radius: 999px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .hidden { display: none !important; }
+
+        .status {
+            min-height: 20px;
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            border: 1px solid transparent;
+        }
+
+        .status.ok {
+            background: rgba(34, 197, 94, 0.12);
+            border-color: rgba(34, 197, 94, 0.4);
+            color: #86efac;
+        }
+
+        .status.err {
+            background: rgba(248, 113, 113, 0.12);
+            border-color: rgba(248, 113, 113, 0.4);
+            color: #fca5a5;
+        }
+
+        .status.info {
+            background: rgba(56, 189, 248, 0.12);
+            border-color: rgba(56, 189, 248, 0.35);
+            color: #bae6fd;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .tab {
+            flex: 1;
+            background: var(--surface-soft);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .tab.active {
+            background: var(--accent-dark);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        label {
+            display: block;
+            font-size: 0.88rem;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            color: var(--text);
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+        }
+
+        input:focus {
+            outline: 2px solid var(--accent);
+            border-color: transparent;
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .row input {
+            margin-bottom: 0;
+            flex: 1;
+        }
+
+        button {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--accent-dark);
+            color: #fff;
+        }
+
+        .btn-primary:hover { background: var(--accent); color: #082f49; }
+
+        .btn-secondary {
+            background: var(--surface-soft);
+            color: var(--text);
+            border-color: var(--border);
+        }
+
+        .btn-secondary:hover { border-color: var(--accent); }
+
+        .btn-danger {
+            background: rgba(248, 113, 113, 0.14);
+            color: #fca5a5;
+            border-color: rgba(248, 113, 113, 0.35);
+        }
+
+        .btn-danger:hover {
+            background: rgba(248, 113, 113, 0.28);
+        }
+
+        .full { width: 100%; }
+
+        .note-item {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+
+        .note-meta {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .note-text {
+            margin: 0 0 10px 0;
+            word-break: break-word;
+            line-height: 1.45;
+        }
+
+        .note-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .empty {
+            color: var(--muted);
+            text-align: center;
+            padding: 18px 0;
+            margin: 0;
+        }
+
+        .hint {
+            font-size: 0.82rem;
+            color: var(--muted);
+            margin: 10px 0 0 0;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>FirstAPI Notes</h1>
+        <div class="row">
+            <span id="userBadge" class="badge hidden"></span>
+            <button id="logoutBtn" class="btn-secondary hidden" type="button">Logout</button>
+        </div>
+    </header>
+
+    <div id="status" class="status hidden" role="status"></div>
+
+    <!-- Auth Section -->
+    <section id="authSection" class="card">
+        <div class="tabs">
+            <button id="loginTab" class="tab active" type="button">Login</button>
+            <button id="registerTab" class="tab" type="button">Register</button>
+        </div>
+
+        <form id="authForm">
+            <label for="username">Username</label>
+            <input id="username" type="text" autocomplete="username" placeholder="e.g. rahul" required />
+
+            <label for="password">Password</label>
+            <input id="password" type="password" autocomplete="current-password" placeholder="Enter password" required />
+
+            <button id="authSubmitBtn" class="btn-primary full" type="submit">Sign In</button>
+        </form>
+        <p class="hint">Credentials stay only in browser memory while this tab is open (refreshing logs you out — JWT fixes that later).</p>
+    </section>
+
+    <!-- Notes Section -->
+    <section id="notesSection" class="hidden">
+        <div class="card">
+            <form id="addNoteForm" class="row">
+                <input id="noteInput" type="text" maxlength="255" placeholder="Write a private note (max 255 chars)..." required />
+                <button class="btn-primary" type="submit">Add Note</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+                <h2 style="margin: 0; font-size: 1.05rem;">Your Notes</h2>
+                <button id="refreshBtn" class="btn-secondary" type="button">Refresh</button>
+            </div>
+            <div id="notesList"></div>
+        </div>
+    </section>
+</div>
+
+<script>
+    let authMode = "login";
+    let authHeader = null;
+    let currentUser = null;
+    let editingId = null;
+
+    const statusEl = document.getElementById("status");
+    const authSection = document.getElementById("authSection");
+    const notesSection = document.getElementById("notesSection");
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const loginTab = document.getElementById("loginTab");
+    const registerTab = document.getElementById("registerTab");
+    const authForm = document.getElementById("authForm");
+    const authSubmitBtn = document.getElementById("authSubmitBtn");
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const addNoteForm = document.getElementById("addNoteForm");
+    const noteInput = document.getElementById("noteInput");
+    const notesList = document.getElementById("notesList");
+    const refreshBtn = document.getElementById("refreshBtn");
+
+    function showStatus(msg, type = "info") {
+        statusEl.textContent = msg;
+        statusEl.className = "status " + type;
+    }
+
+    function clearStatus() {
+        statusEl.textContent = "";
+        statusEl.className = "status hidden";
+    }
+
+    function makeBasicHeader(username, password) {
+        const bytes = new TextEncoder().encode(username + ":" + password);
+        let binary = "";
+        for (const b of bytes) binary += String.fromCharCode(b);
+        return "Basic " + btoa(binary);
+    }
+
+    async function readJsonSafe(res) {
+        const text = await res.text();
+        if (!text) return null;
+        try {
+            return JSON.parse(text);
+        } catch {
+            return { message: text };
+        }
+    }
+
+    function extractError(data, fallback) {
+        if (!data) return fallback;
+        if (Array.isArray(data.errors) && data.errors[0]?.defaultMessage) {
+            return data.errors[0].defaultMessage;
+        }
+        if (typeof data.error === "string" && data.error !== "Bad Request") {
+            return data.error;
+        }
+        if (typeof data.message === "string" && data.message.trim() !== "") {
+            return data.message;
+        }
+        return fallback;
+    }
+
+    function setMode(mode) {
+        authMode = mode;
+        loginTab.classList.toggle("active", mode === "login");
+        registerTab.classList.toggle("active", mode === "register");
+        authSubmitBtn.textContent = mode === "login" ? "Sign In" : "Create Account";
+        clearStatus();
+    }
+
+    function showNotesView(notes) {
+        authSection.classList.add("hidden");
+        notesSection.classList.remove("hidden");
+        userBadge.textContent = "Signed in as: " + currentUser;
+        userBadge.classList.remove("hidden");
+        logoutBtn.classList.remove("hidden");
+        passwordInput.value = "";
+        renderNotes(notes);
+    }
+
+    function logout() {
+        authHeader = null;
+        currentUser = null;
+        editingId = null;
+        notesList.textContent = "";
+        noteInput.value = "";
+        authSection.classList.remove("hidden");
+        notesSection.classList.add("hidden");
+        userBadge.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        showStatus("Logged out.", "info");
+    }
+
+    async function doLogin(username, password) {
+        const header = makeBasicHeader(username, password);
+        const res = await fetch("/notes", {
+            headers: { Authorization: header }
+        });
+
+        if (res.ok) {
+            const notes = await readJsonSafe(res) || [];
+            authHeader = header;
+            currentUser = username;
+            showNotesView(notes);
+            showStatus("Signed in as " + username + ".", "ok");
+            return true;
+        }
+
+        const data = await readJsonSafe(res);
+        if (res.status === 401) {
+            showStatus(extractError(data, "Invalid username or password."), "err");
+        } else {
+            showStatus(extractError(data, "Login failed (HTTP " + res.status + ")."), "err");
+        }
+        return false;
+    }
+
+    async function loadNotes() {
+        const res = await fetch("/notes", {
+            headers: { Authorization: authHeader }
+        });
+
+        if (!res.ok) {
+            const data = await readJsonSafe(res);
+            showStatus(extractError(data, "Could not load notes (HTTP " + res.status + ")."), "err");
+            return;
+        }
+
+        const notes = await readJsonSafe(res) || [];
+        renderNotes(notes);
+    }
+
+    function renderNotes(notes) {
+        notesList.textContent = "";
+
+        if (!notes.length) {
+            const p = document.createElement("p");
+            p.className = "empty";
+            p.textContent = "No notes yet. Add your first note above.";
+            notesList.appendChild(p);
+            return;
+        }
+
+        notes.forEach((note, index) => {
+            const item = document.createElement("div");
+            item.className = "note-item";
+
+            const meta = document.createElement("div");
+            meta.className = "note-meta";
+
+            const displayNum = document.createElement("span");
+            displayNum.textContent = "Note #" + (index + 1) + "  (DB id: " + note.id + ")";
+
+            const owner = document.createElement("span");
+            owner.textContent = "owner: " + note.owner;
+
+            meta.appendChild(displayNum);
+            meta.appendChild(owner);
+            item.appendChild(meta);
+
+            if (editingId === note.id) {
+                const editRow = document.createElement("div");
+                editRow.className = "row";
+
+                const editInput = document.createElement("input");
+                editInput.type = "text";
+                editInput.maxLength = 255;
+                editInput.value = note.text;
+
+                const saveBtn = document.createElement("button");
+                saveBtn.type = "button";
+                saveBtn.className = "btn-primary";
+                saveBtn.textContent = "Save";
+                saveBtn.onclick = async () => {
+                    const newText = editInput.value.trim();
+                    if (!newText) {
+                        showStatus("Note text cannot be blank.", "err");
+                        return;
+                    }
+                    const res = await fetch("/notes/" + note.id, {
+                        method: "PUT",
+                        headers: {
+                            Authorization: authHeader,
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({ text: newText })
+                    });
+                    if (res.ok) {
+                        editingId = null;
+                        await loadNotes();
+                        showStatus("Note updated.", "ok");
+                    } else {
+                        const data = await readJsonSafe(res);
+                        showStatus(extractError(data, "Update failed (HTTP " + res.status + ")."), "err");
+                    }
+                };
+
+                const cancelBtn = document.createElement("button");
+                cancelBtn.type = "button";
+                cancelBtn.className = "btn-secondary";
+                cancelBtn.textContent = "Cancel";
+                cancelBtn.onclick = () => {
+                    editingId = null;
+                    renderNotes(notes);
+                };
+
+                editRow.appendChild(editInput);
+                editRow.appendChild(saveBtn);
+                editRow.appendChild(cancelBtn);
+                item.appendChild(editRow);
+            } else {
+                const textP = document.createElement("p");
+                textP.className = "note-text";
+                textP.textContent = note.text;
+                item.appendChild(textP);
+
+                const actions = document.createElement("div");
+                actions.className = "note-actions";
+
+                const editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "btn-secondary";
+                editBtn.textContent = "Edit";
+                editBtn.onclick = () => {
+                    editingId = note.id;
+                    renderNotes(notes);
+                };
+
+                const deleteBtn = document.createElement("button");
+                deleteBtn.type = "button";
+                deleteBtn.className = "btn-danger";
+                deleteBtn.textContent = "Delete";
+                deleteBtn.onclick = async () => {
+                    const res = await fetch("/notes/" + note.id, {
+                        method: "DELETE",
+                        headers: { Authorization: authHeader }
+                    });
+                    if (res.status === 204) {
+                        await loadNotes();
+                        showStatus("Note deleted.", "ok");
+                    } else if (res.status === 403) {
+                        showStatus("403 Forbidden: only ADMIN can delete notes.", "err");
+                    } else if (res.status === 404) {
+                        await loadNotes();
+                        showStatus("Note not found.", "err");
+                    } else {
+                        const data = await readJsonSafe(res);
+                        showStatus(extractError(data, "Delete failed (HTTP " + res.status + ")."), "err");
+                    }
+                };
+
+                actions.appendChild(editBtn);
+                actions.appendChild(deleteBtn);
+                item.appendChild(actions);
+            }
+
+            notesList.appendChild(item);
+        });
+    }
+
+    loginTab.onclick = () => setMode("login");
+    registerTab.onclick = () => setMode("register");
+    logoutBtn.onclick = logout;
+    refreshBtn.onclick = async () => {
+        await loadNotes();
+        showStatus("Notes refreshed.", "info");
+    };
+
+    authForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const username = usernameInput.value.trim();
+        const password = passwordInput.value;
+
+        if (!username || !password) {
+            showStatus("Enter both username and password.", "err");
+            return;
+        }
+
+        try {
+            if (authMode === "register") {
+                const res = await fetch("/register", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await readJsonSafe(res);
+                if (res.status === 201) {
+                    showStatus("Account created! Signing you in...", "ok");
+                    await doLogin(username, password);
+                } else {
+                    showStatus(extractError(data, "Registration failed (HTTP " + res.status + ")."), "err");
+                }
+            } else {
+                await doLogin(username, password);
+            }
+        } catch {
+            showStatus("Could not reach the backend. Is Spring Boot running?", "err");
+        }
+    };
+
+    addNoteForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const text = noteInput.value.trim();
+        if (!text) {
+            showStatus("Note text cannot be blank.", "err");
+            return;
+        }
+
+        try {
+            const res = await fetch("/notes", {
+                method: "POST",
+                headers: {
+                    Authorization: authHeader,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ text })
+            });
+            if (res.status === 201) {
+                noteInput.value = "";
+                await loadNotes();
+                showStatus("Note saved to PostgreSQL.", "ok");
+            } else {
+                const data = await readJsonSafe(res);
+                showStatus(extractError(data, "Could not save note (HTTP " + res.status + ")."), "err");
+            }
+        } catch {
+            showStatus("Network error while saving note.", "err");
+        }
+    };
+</script>
+</body>
+</html>

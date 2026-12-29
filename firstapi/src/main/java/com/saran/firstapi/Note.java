@@ -1,7 +1,6 @@
 package com.saran.firstapi;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.AnyDiscriminatorImplicitValues;
 
 @Entity
 @Table(name="notes")
@@ -12,12 +11,17 @@ public class Note {
     @Column(nullable=false)
     private String text;
 
+    @ManyToOne(fetch=FetchType.LAZY , optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private AppUser owner;
+
     protected Note(){
 
     }
 
-    public Note(String text){
+    public Note(String text, AppUser owner){
         this.text=text;
+        this.owner = owner;
     }
 
     public Long getId(){
@@ -30,5 +34,9 @@ public class Note {
 
     public void setText(String text){
         this.text = text;
+    }
+
+    public AppUser getOwner(){
+        return owner;
     }
 }
