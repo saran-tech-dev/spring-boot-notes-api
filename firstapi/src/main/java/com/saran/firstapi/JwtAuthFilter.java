@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -17,11 +18,14 @@ import java.io.IOException;
 import java.util.List;
 
 @Component
-public class JwtAuthFilter  extends OncePerRequestFilter {
-    private final JwtService jwtService;
+public class JwtAuthFilter extends OncePerRequestFilter {
 
-    public JwtAuthFilter(JwtService jwtService){
+    private final JwtService jwtService;
+    private final RateLimitService rateLimitService;
+
+    public JwtAuthFilter(JwtService jwtService, RateLimitService rateLimitService) {
         this.jwtService = jwtService;
+        this.rateLimitService = rateLimitService;
     }
 
     @Override
@@ -29,24 +33,24 @@ public class JwtAuthFilter  extends OncePerRequestFilter {
             HttpServletRequest request,
             HttpServletResponse response,
             FilterChain filterChain
-    )throws ServletException, IOException {
+    ) throws ServletException, IOException {
         String header = request.getHeader("Authorization");
 
-        if(header == null || !header.startsWith("Bearer ")){
+        if (header == null || !header.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
         String token = header.substring(7).trim();
 
-        try{
+        try {
             Claims claims = jwtService.parseClaim(token);
             String username = claims.getSubject();
-            String role = claims.get("role",String.class);
+            String role = claims.get("role", String.class);
 
-            if(username != null && role != null
-            && SecurityContextHolder.getContext().getAuthentication()==null){
-                String authority = role.startsWith("ROLE_")? role : "ROLE_"+role;
+            if (username != null && role != null
+                    && SecurityContextHolder.getContext().getAuthentication() == null) {
+                String authority = role.startsWith("ROLE_") ? role : "ROLE_" + role;
                 var authToken = new UsernamePasswordAuthenticationToken(
                         username,
                         null,
@@ -55,9 +59,29 @@ public class JwtAuthFilter  extends OncePerRequestFilter {
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
             }
-        } catch (JwtException | IllegalArgumentException ex){
+        } catch (JwtException | IllegalArgumentException ex) {
             SecurityContextHolder.clearContext();
         }
+
+        Authentication currentAuth = SecurityContextHolder.getContext().getAuthentication();
+        String path = request.getRequestURI();
+        if (currentAuth != null && (path.equals("/notes") || path.startsWith("/notes/"))) {
+            String username = currentAuth.getName();
+            if (!rateLimitService.isAllowed(username)) {
+                response.setStatus(429);
+                response.setHeader("Retry-After", String.valueOf(rateLimitService.getWindowSeconds()));
+                response.setContentType("application/json");
+                response.getWriter().write(
+                        "{\"error\":\"Too Many Requests: limit is "
+                                + rateLimitService.getMaxRequests()
+                                + " requests per "
+                                + rateLimitService.getWindowSeconds()
+                                + " seconds\"}"
+                );
+                return;
+            }
+        }
+
         filterChain.doFilter(request, response);
     }
 }
