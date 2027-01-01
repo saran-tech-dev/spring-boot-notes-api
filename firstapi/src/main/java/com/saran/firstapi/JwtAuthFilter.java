@@ -34,6 +34,23 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
+        String path = request.getRequestURI();
+
+        if ("POST".equalsIgnoreCase(request.getMethod())
+                && (path.equals("/login") || path.equals("/register"))) {
+            String clientIp = extractClientIp(request);
+            RateLimitService.RateLimitResult authLimit = rateLimitService.checkAuthLimit(clientIp);
+            if (!authLimit.allowed()) {
+                writeTooManyRequests(
+                        response,
+                        authLimit.retryAfterSeconds(),
+                        rateLimitService.getAuthMaxRequests(),
+                        rateLimitService.getWindowSeconds()
+                );
+                return;
+            }
+        }
+
         String header = request.getHeader("Authorization");
 
         if (header == null || !header.startsWith("Bearer ")) {
@@ -64,24 +81,44 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
 
         Authentication currentAuth = SecurityContextHolder.getContext().getAuthentication();
-        String path = request.getRequestURI();
         if (currentAuth != null && (path.equals("/notes") || path.startsWith("/notes/"))) {
-            String username = currentAuth.getName();
-            if (!rateLimitService.isAllowed(username)) {
-                response.setStatus(429);
-                response.setHeader("Retry-After", String.valueOf(rateLimitService.getWindowSeconds()));
-                response.setContentType("application/json");
-                response.getWriter().write(
-                        "{\"error\":\"Too Many Requests: limit is "
-                                + rateLimitService.getMaxRequests()
-                                + " requests per "
-                                + rateLimitService.getWindowSeconds()
-                                + " seconds\"}"
+            RateLimitService.RateLimitResult apiLimit =
+                    rateLimitService.checkApiLimit(currentAuth.getName());
+            if (!apiLimit.allowed()) {
+                writeTooManyRequests(
+                        response,
+                        apiLimit.retryAfterSeconds(),
+                        rateLimitService.getNotesMaxRequests(),
+                        rateLimitService.getWindowSeconds()
                 );
                 return;
             }
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private String extractClientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
+    }
+
+    private void writeTooManyRequests(
+            HttpServletResponse response,
+            long retryAfterSeconds,
+            int maxRequests,
+            int windowSeconds
+    ) throws IOException {
+        response.setStatus(429);
+        response.setHeader("Retry-After", String.valueOf(retryAfterSeconds));
+        response.setContentType("application/json");
+        response.getWriter().write(
+                "{\"error\":\"Too Many Requests: limit is "
+                        + maxRequests + " requests per " + windowSeconds + " seconds\","
+                        + "\"retryAfterSeconds\":" + retryAfterSeconds + "}"
+        );
     }
 }

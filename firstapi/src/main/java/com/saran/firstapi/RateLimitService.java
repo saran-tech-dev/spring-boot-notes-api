@@ -4,13 +4,14 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class RateLimitService {
 
-    private static final int MAX_REQUESTS = 5;
+    private static final int NOTES_MAX_REQUESTS = 60;
+    private static final int AUTH_MAX_REQUESTS = 10;
     private static final int WINDOW_SECONDS = 60;
-    private static final String KEY_PREFIX = "ratelimit:";
 
     private final StringRedisTemplate stringRedisTemplate;
 
@@ -18,31 +19,65 @@ public class RateLimitService {
         this.stringRedisTemplate = stringRedisTemplate;
     }
 
-    public boolean isAllowed(String clientId) {
-        String redisKey = KEY_PREFIX + clientId;
+    public record RateLimitResult(boolean allowed, long retryAfterSeconds) {}
+
+    public RateLimitResult checkApiLimit(String username) {
+        return check("ratelimit:" + username, NOTES_MAX_REQUESTS, WINDOW_SECONDS);
+    }
+
+    public RateLimitResult checkAuthLimit(String clientIp) {
+        return check("ratelimit:auth:" + clientIp, AUTH_MAX_REQUESTS, WINDOW_SECONDS);
+    }
+
+    private RateLimitResult check(String redisKey, int maxRequests, int windowSeconds) {
         try {
             Long count = stringRedisTemplate.opsForValue().increment(redisKey);
             if (count == null) {
                 System.out.println("RATE LIMIT -> count was null for " + redisKey);
-                return true;
+                return new RateLimitResult(true, 0);
             }
             if (count == 1L) {
-                stringRedisTemplate.expire(redisKey, Duration.ofSeconds(WINDOW_SECONDS));
+                stringRedisTemplate.expire(redisKey, Duration.ofSeconds(windowSeconds));
             }
-            boolean allowed = count <= MAX_REQUESTS;
+            if (count <= maxRequests) {
+                System.out.println("RATE LIMIT -> " + redisKey
+                        + " (" + count + "/" + maxRequests + ") ALLOWED");
+                return new RateLimitResult(true, 0);
+            }
+
+            Long ttl = stringRedisTemplate.getExpire(redisKey, TimeUnit.SECONDS);
+            long retryAfter;
+            if (ttl == null || ttl == -2L) {
+                retryAfter = windowSeconds;
+            } else if (ttl == -1L) {
+                stringRedisTemplate.expire(redisKey, Duration.ofSeconds(windowSeconds));
+                retryAfter = windowSeconds;
+            } else {
+                retryAfter = Math.max(1L, ttl);
+            }
+
             System.out.println("RATE LIMIT -> " + redisKey
-                    + " (" + count + "/" + MAX_REQUESTS + ") "
-                    + (allowed ? "ALLOWED" : "BLOCKED 429"));
-            return allowed;
+                    + " (" + count + "/" + maxRequests + ") BLOCKED 429, retryAfter="
+                    + retryAfter + "s");
+            return new RateLimitResult(false, retryAfter);
         } catch (Exception ex) {
             System.out.println("REDIS RATE LIMIT SKIPPED -> "
                     + ex.getClass().getSimpleName() + ": " + ex.getMessage());
-            return true;
+            if (ex.getCause() != null) {
+                System.out.println("  CAUSE -> "
+                        + ex.getCause().getClass().getSimpleName() + ": "
+                        + ex.getCause().getMessage());
+            }
+            return new RateLimitResult(true, 0);
         }
     }
 
-    public int getMaxRequests() {
-        return MAX_REQUESTS;
+    public int getNotesMaxRequests() {
+        return NOTES_MAX_REQUESTS;
+    }
+
+    public int getAuthMaxRequests() {
+        return AUTH_MAX_REQUESTS;
     }
 
     public int getWindowSeconds() {
